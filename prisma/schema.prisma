@@ -1,4 +1,5 @@
 // Tsoft - Bought Leaf Management System
+// Full schema for tea leaf buying/selling business
 
 generator client {
   provider = "prisma-client-js"
@@ -6,8 +7,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
+
 // ============ MASTER DATA ============
 
 model User {
@@ -76,31 +77,21 @@ model Factory {
   monthlyRates  FactoryMonthlyRate[]
 }
 
-// ============ RATE CONFIGURATION ============
-
 model PurchaseRate {
   id        String   @id @default(cuid())
-  month     Int      // 1-12
+  month     Int
   year      Int
-  
-  // Factory rates (what factory pays)
   fRateA    Decimal  @db.Decimal(8, 2)
   fRateB    Decimal  @db.Decimal(8, 2)
   fRateC    Decimal  @db.Decimal(8, 2)
-  
-  // Additional rates
   aRateA    Decimal  @db.Decimal(8, 2)
   aRateB    Decimal  @db.Decimal(8, 2)
   aRateC    Decimal  @db.Decimal(8, 2)
-  
-  // Supplier rates (what you pay suppliers)
   sRateA    Decimal  @db.Decimal(8, 2)
   sRateB    Decimal  @db.Decimal(8, 2)
   sRateC    Decimal  @db.Decimal(8, 2)
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
   @@unique([month, year])
 }
 
@@ -111,12 +102,9 @@ model FactoryMonthlyRate {
   rateA     Decimal  @db.Decimal(8, 2)
   rateB     Decimal  @db.Decimal(8, 2)
   rateC     Decimal  @db.Decimal(8, 2)
-  
   factoryId String
   factory   Factory  @relation(fields: [factoryId], references: [id])
-  
   createdAt DateTime @default(now())
-  
   @@unique([factoryId, month, year])
 }
 
@@ -127,16 +115,11 @@ model AdditionalRate {
   rateA     Decimal  @db.Decimal(8, 2)
   rateB     Decimal  @db.Decimal(8, 2)
   rateC     Decimal  @db.Decimal(8, 2)
-  
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
-  
   createdAt DateTime @default(now())
-  
   @@unique([supplierId, month, year])
 }
-
-// ============ DAILY TRANSACTIONS ============
 
 model Collection {
   id        String   @id @default(cuid())
@@ -147,13 +130,10 @@ model Collection {
   payment   Decimal  @default(0) @db.Decimal(12, 2)
   receipt   Decimal  @default(0) @db.Decimal(12, 2)
   remark    String?
-  
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
   @@unique([supplierId, date])
   @@index([date])
 }
@@ -166,18 +146,13 @@ model FactorySale {
   qtyC      Decimal  @default(0) @db.Decimal(10, 2)
   payment   Decimal  @default(0) @db.Decimal(12, 2)
   advance   Decimal  @default(0) @db.Decimal(12, 2)
-  
   factoryId String
   factory   Factory  @relation(fields: [factoryId], references: [id])
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
   @@unique([factoryId, date])
   @@index([date])
 }
-
-// ============ ARREARS & ADVANCES ============
 
 model Advance {
   id        String      @id @default(cuid())
@@ -187,12 +162,9 @@ model Advance {
   month     Int
   year      Int
   remark    String?
-  
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
-  
   createdAt DateTime @default(now())
-  
   @@index([supplierId, month, year])
 }
 
@@ -213,13 +185,10 @@ model Arrear {
   balanceAmt    Decimal  @db.Decimal(12, 2)
   paidAmt       Decimal  @default(0) @db.Decimal(12, 2)
   closingBal    Decimal  @db.Decimal(12, 2)
-  
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
   @@unique([supplierId, month, year])
 }
 
@@ -230,13 +199,9 @@ model ArrearPayment {
   year      Int
   amount    Decimal  @db.Decimal(12, 2)
   paid      Decimal  @db.Decimal(12, 2)
-  
   supplierId String
-  
   createdAt DateTime @default(now())
 }
-
-// ============ SETTLEMENTS ============
 
 model Settlement {
   id            String   @id @default(cuid())
@@ -255,17 +220,12 @@ model Settlement {
   totalAdvance  Decimal  @db.Decimal(12, 2)
   arrears       Decimal  @db.Decimal(12, 2)
   generated     Boolean  @default(false)
-  
   supplierId String
   supplier   Supplier @relation(fields: [supplierId], references: [id])
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
   @@unique([supplierId, month, year])
 }
-
-// ============ PAYROLL ============
 
 model Labour {
   id        String   @id @default(cuid())
@@ -276,7 +236,6 @@ model Labour {
   dailyWage Decimal  @db.Decimal(8, 2)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
-  
   attendance LabourAttendance[]
   payments   LabourPayment[]
 }
@@ -286,12 +245,9 @@ model LabourAttendance {
   date      DateTime @db.Date
   present   Boolean  @default(true)
   overtime  Decimal  @default(0) @db.Decimal(4, 2)
-  
   labourId  String
   labour    Labour   @relation(fields: [labourId], references: [id])
-  
   createdAt DateTime @default(now())
-  
   @@unique([labourId, date])
 }
 
@@ -305,20 +261,15 @@ model LabourPayment {
   grossAmt  Decimal  @db.Decimal(12, 2)
   advance   Decimal  @default(0) @db.Decimal(12, 2)
   netAmt    Decimal  @db.Decimal(12, 2)
-  
   labourId  String
   labour    Labour   @relation(fields: [labourId], references: [id])
-  
   createdAt DateTime @default(now())
-  
   @@unique([labourId, month, year])
 }
 
-// ============ SYSTEM ============
-
 model FinancialYear {
   id        String   @id @default(cuid())
-  code      String   @unique // e.g., "2025-2026"
+  code      String   @unique
   startDate DateTime @db.Date
   endDate   DateTime @db.Date
   active    Boolean  @default(true)

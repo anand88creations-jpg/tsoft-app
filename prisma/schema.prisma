@@ -1,15 +1,11 @@
-// Tsoft - Bought Leaf Management System
-// Full schema for tea leaf buying/selling business
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
-
-// ============ MASTER DATA ============
 
 model User {
   id        String   @id @default(cuid())
@@ -53,10 +49,8 @@ model Supplier {
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  
   routeId       String
   route         Route    @relation(fields: [routeId], references: [id])
-  
   collections   Collection[]
   advances      Advance[]
   arrears       Arrear[]
@@ -72,7 +66,6 @@ model Factory {
   phone2    String?
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
-  
   sales         FactorySale[]
   monthlyRates  FactoryMonthlyRate[]
 }

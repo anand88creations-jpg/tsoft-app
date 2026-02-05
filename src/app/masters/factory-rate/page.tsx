@@ -1,0 +1,135 @@
+'use client'
+
+import DashboardLayout from '@/components/DashboardLayout'
+import { useState, useEffect } from 'react'
+
+interface Factory { id: string; name: string }
+interface FactoryRate { id: string; factoryId: string; rateA: number; rateB: number; rateC: number; factory: Factory }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export default function FactoryRatePage() {
+  const now = new Date()
+  const [month, setMonth] = useState(now.getMonth() + 1)
+  const [year, setYear] = useState(now.getFullYear())
+  const [factories, setFactories] = useState<Factory[]>([])
+  const [rates, setRates] = useState<FactoryRate[]>([])
+  const [loading, setLoading] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ factoryId: '', rateA: 0, rateB: 0, rateC: 0 })
+
+  useEffect(() => { fetchFactories() }, [])
+  useEffect(() => { fetchRates() }, [month, year])
+
+  const fetchFactories = async () => {
+    const res = await fetch('/api/factories')
+    setFactories(await res.json())
+  }
+
+  const fetchRates = async () => {
+    setLoading(true)
+    const res = await fetch(`/api/factory-rates?month=${month}&year=${year}`)
+    setRates(await res.json())
+    setLoading(false)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await fetch('/api/factory-rates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ month, year, ...form })
+    })
+    fetchRates()
+    setShowForm(false)
+    setForm({ factoryId: '', rateA: 0, rateB: 0, rateC: 0 })
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="max-w-4xl">
+        <h1 className="text-2xl font-bold text-gray-800 mb-4">🏭 Factory Monthly Rate</h1>
+        <p className="text-sm text-gray-500 mb-4">Per-factory buying rates (what each factory pays)</p>
+
+        <div className="flex gap-4 mb-4 items-end flex-wrap">
+          <div>
+            <label className="block text-sm font-medium mb-1">Month</label>
+            <select value={month} onChange={(e) => setMonth(parseInt(e.target.value))} className="border rounded px-3 py-2">
+              {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Year</label>
+            <select value={year} onChange={(e) => setYear(parseInt(e.target.value))} className="border rounded px-3 py-2">
+              <option value={2025}>2025</option>
+              <option value={2026}>2026</option>
+            </select>
+          </div>
+          <button onClick={() => setShowForm(true)} className="bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700">+ Add Rate</button>
+        </div>
+
+        {showForm && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white p-6 rounded-lg w-[400px]">
+              <h2 className="text-lg font-semibold mb-4 text-red-700 underline">FACTORY RATE</h2>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Factory *</label>
+                  <select value={form.factoryId} onChange={(e) => setForm({ ...form, factoryId: e.target.value })} className="w-full border rounded px-3 py-2" required>
+                    <option value="">Select Factory</option>
+                    {factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Rate A</label>
+                    <input type="number" step="0.01" value={form.rateA} onChange={(e) => setForm({ ...form, rateA: parseFloat(e.target.value) || 0 })} className="w-full border rounded px-3 py-2" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Rate B</label>
+                    <input type="number" step="0.01" value={form.rateB} onChange={(e) => setForm({ ...form, rateB: parseFloat(e.target.value) || 0 })} className="w-full border rounded px-3 py-2" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Rate C</label>
+                    <input type="number" step="0.01" value={form.rateC} onChange={(e) => setForm({ ...form, rateC: parseFloat(e.target.value) || 0 })} className="w-full border rounded px-3 py-2" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button type="submit" className="flex-1 bg-teal-600 text-white py-2 rounded hover:bg-teal-700">Save</button>
+                  <button type="button" onClick={() => setShowForm(false)} className="flex-1 bg-gray-200 py-2 rounded hover:bg-gray-300">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-blue-100">
+              <tr>
+                <th className="px-4 py-2 text-left">Factory</th>
+                <th className="px-4 py-2 text-right">Rate A (₹/kg)</th>
+                <th className="px-4 py-2 text-right">Rate B (₹/kg)</th>
+                <th className="px-4 py-2 text-right">Rate C (₹/kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
+              ) : rates.length === 0 ? (
+                <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No factory rates for this month.</td></tr>
+              ) : rates.map((r) => (
+                <tr key={r.id} className="border-t hover:bg-gray-50">
+                  <td className="px-4 py-2 font-medium">{r.factory.name}</td>
+                  <td className="px-4 py-2 text-right">₹{Number(r.rateA).toFixed(2)}</td>
+                  <td className="px-4 py-2 text-right">₹{Number(r.rateB).toFixed(2)}</td>
+                  <td className="px-4 py-2 text-right">₹{Number(r.rateC).toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </DashboardLayout>
+  )
+}

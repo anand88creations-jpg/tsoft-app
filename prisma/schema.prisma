@@ -1,0 +1,334 @@
+// Tsoft - Bought Leaf Management System
+// Full schema for tea leaf buying/selling business
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============ MASTER DATA ============
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  name      String
+  role      UserRole @default(OPERATOR)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  OPERATOR
+}
+
+model Route {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  suppliers Supplier[]
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  idNo          Int      @unique @default(autoincrement())
+  name          String
+  place         String?
+  phoneNo       String?
+  category      String   @default("Farmer")
+  bankName      String?
+  bankAccNo     String?
+  ifscCode      String?
+  branchName    String?
+  openingBal    Decimal  @default(0) @db.Decimal(12, 2)
+  frozen        Boolean  @default(false)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  routeId       String
+  route         Route    @relation(fields: [routeId], references: [id])
+  
+  collections   Collection[]
+  advances      Advance[]
+  arrears       Arrear[]
+  settlements   Settlement[]
+  additionalRates AdditionalRate[]
+}
+
+model Factory {
+  id        String   @id @default(cuid())
+  idNo      Int      @unique @default(autoincrement())
+  name      String
+  phone1    String?
+  phone2    String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  
+  sales         FactorySale[]
+  monthlyRates  FactoryMonthlyRate[]
+}
+
+// ============ RATE CONFIGURATION ============
+
+model PurchaseRate {
+  id        String   @id @default(cuid())
+  month     Int      // 1-12
+  year      Int
+  
+  // Factory rates (what factory pays)
+  fRateA    Decimal  @db.Decimal(8, 2)
+  fRateB    Decimal  @db.Decimal(8, 2)
+  fRateC    Decimal  @db.Decimal(8, 2)
+  
+  // Additional rates
+  aRateA    Decimal  @db.Decimal(8, 2)
+  aRateB    Decimal  @db.Decimal(8, 2)
+  aRateC    Decimal  @db.Decimal(8, 2)
+  
+  // Supplier rates (what you pay suppliers)
+  sRateA    Decimal  @db.Decimal(8, 2)
+  sRateB    Decimal  @db.Decimal(8, 2)
+  sRateC    Decimal  @db.Decimal(8, 2)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([month, year])
+}
+
+model FactoryMonthlyRate {
+  id        String   @id @default(cuid())
+  month     Int
+  year      Int
+  rateA     Decimal  @db.Decimal(8, 2)
+  rateB     Decimal  @db.Decimal(8, 2)
+  rateC     Decimal  @db.Decimal(8, 2)
+  
+  factoryId String
+  factory   Factory  @relation(fields: [factoryId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([factoryId, month, year])
+}
+
+model AdditionalRate {
+  id        String   @id @default(cuid())
+  month     Int
+  year      Int
+  rateA     Decimal  @db.Decimal(8, 2)
+  rateB     Decimal  @db.Decimal(8, 2)
+  rateC     Decimal  @db.Decimal(8, 2)
+  
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([supplierId, month, year])
+}
+
+// ============ DAILY TRANSACTIONS ============
+
+model Collection {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  qtyA      Decimal  @default(0) @db.Decimal(10, 2)
+  qtyB      Decimal  @default(0) @db.Decimal(10, 2)
+  qtyC      Decimal  @default(0) @db.Decimal(10, 2)
+  payment   Decimal  @default(0) @db.Decimal(12, 2)
+  receipt   Decimal  @default(0) @db.Decimal(12, 2)
+  remark    String?
+  
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([supplierId, date])
+  @@index([date])
+}
+
+model FactorySale {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  qtyA      Decimal  @default(0) @db.Decimal(10, 2)
+  qtyB      Decimal  @default(0) @db.Decimal(10, 2)
+  qtyC      Decimal  @default(0) @db.Decimal(10, 2)
+  payment   Decimal  @default(0) @db.Decimal(12, 2)
+  advance   Decimal  @default(0) @db.Decimal(12, 2)
+  
+  factoryId String
+  factory   Factory  @relation(fields: [factoryId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([factoryId, date])
+  @@index([date])
+}
+
+// ============ ARREARS & ADVANCES ============
+
+model Advance {
+  id        String      @id @default(cuid())
+  date      DateTime    @db.Date
+  amount    Decimal     @db.Decimal(12, 2)
+  type      AdvanceType @default(WEEKLY)
+  month     Int
+  year      Int
+  remark    String?
+  
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@index([supplierId, month, year])
+}
+
+enum AdvanceType {
+  WEEKLY
+  ARREARS
+  OTHER
+}
+
+model Arrear {
+  id            String   @id @default(cuid())
+  month         Int
+  year          Int
+  openingBal    Decimal  @db.Decimal(12, 2)
+  totalQty      Decimal  @db.Decimal(10, 2)
+  totalAmount   Decimal  @db.Decimal(12, 2)
+  totalAdvance  Decimal  @db.Decimal(12, 2)
+  balanceAmt    Decimal  @db.Decimal(12, 2)
+  paidAmt       Decimal  @default(0) @db.Decimal(12, 2)
+  closingBal    Decimal  @db.Decimal(12, 2)
+  
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([supplierId, month, year])
+}
+
+model ArrearPayment {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  month     Int
+  year      Int
+  amount    Decimal  @db.Decimal(12, 2)
+  paid      Decimal  @db.Decimal(12, 2)
+  
+  supplierId String
+  
+  createdAt DateTime @default(now())
+}
+
+// ============ SETTLEMENTS ============
+
+model Settlement {
+  id            String   @id @default(cuid())
+  month         Int
+  year          Int
+  rateA         Decimal  @db.Decimal(8, 2)
+  rateB         Decimal  @db.Decimal(8, 2)
+  rateC         Decimal  @db.Decimal(8, 2)
+  totalQtyA     Decimal  @db.Decimal(10, 2)
+  totalQtyB     Decimal  @db.Decimal(10, 2)
+  totalQtyC     Decimal  @db.Decimal(10, 2)
+  amountA       Decimal  @db.Decimal(12, 2)
+  amountB       Decimal  @db.Decimal(12, 2)
+  amountC       Decimal  @db.Decimal(12, 2)
+  totalAmount   Decimal  @db.Decimal(12, 2)
+  totalAdvance  Decimal  @db.Decimal(12, 2)
+  arrears       Decimal  @db.Decimal(12, 2)
+  generated     Boolean  @default(false)
+  
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([supplierId, month, year])
+}
+
+// ============ PAYROLL ============
+
+model Labour {
+  id        String   @id @default(cuid())
+  idNo      Int      @unique @default(autoincrement())
+  name      String
+  phone     String?
+  address   String?
+  dailyWage Decimal  @db.Decimal(8, 2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  
+  attendance LabourAttendance[]
+  payments   LabourPayment[]
+}
+
+model LabourAttendance {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  present   Boolean  @default(true)
+  overtime  Decimal  @default(0) @db.Decimal(4, 2)
+  
+  labourId  String
+  labour    Labour   @relation(fields: [labourId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([labourId, date])
+}
+
+model LabourPayment {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  month     Int
+  year      Int
+  daysWorked Int
+  overtime  Decimal  @db.Decimal(6, 2)
+  grossAmt  Decimal  @db.Decimal(12, 2)
+  advance   Decimal  @default(0) @db.Decimal(12, 2)
+  netAmt    Decimal  @db.Decimal(12, 2)
+  
+  labourId  String
+  labour    Labour   @relation(fields: [labourId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([labourId, month, year])
+}
+
+// ============ SYSTEM ============
+
+model FinancialYear {
+  id        String   @id @default(cuid())
+  code      String   @unique // e.g., "2025-2026"
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}

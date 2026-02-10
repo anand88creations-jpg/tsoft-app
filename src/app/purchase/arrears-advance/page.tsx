@@ -22,11 +22,12 @@ export default function ArrearsAdvancePage() {
   const [advances, setAdvances] = useState<Advance[]>([])
   const [loading, setLoading] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: month, postYear: year })
-
+  
   const d = new Date(date)
   const month = d.getMonth() + 1
   const year = d.getFullYear()
+  
+  const [form, setForm] = useState({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: new Date().getMonth() + 1, postYear: new Date().getFullYear() })
 
   useEffect(() => { fetchRoutes() }, [])
   useEffect(() => { if (routeId) fetchSuppliers() }, [routeId])
@@ -72,7 +73,7 @@ export default function ArrearsAdvancePage() {
     })
     fetchAdvances()
     setShowForm(false)
-    setForm({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: month, postYear: year })
+    setForm({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: new Date().getMonth() + 1, postYear: new Date().getFullYear() })
   }
 
   const handleDelete = async (id: string) => {

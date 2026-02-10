@@ -30,7 +30,19 @@ export async function GET() {
     // Total counts
     const totalSuppliers = await prisma.supplier.count({ where: { active: true, frozen: false } })
     const totalFactories = await prisma.factory.count({ where: { active: true } })
-    const totalLabours = await prisma.labour.count({ where: { active: true } })
+
+    // Total receivable (arrears where closing balance > 0, i.e., suppliers owe us)
+    const arrears = await prisma.arrear.findMany({
+      where: { closingBal: { gt: 0 } }
+    })
+    const totalReceivable = arrears.reduce((s, a) => s + Number(a.closingBal), 0)
+
+    // Total payable (factory sales where payment is pending)
+    const factorySales = await prisma.factorySale.findMany()
+    const totalPayable = factorySales.reduce((s, f) => {
+      const saleAmount = (Number(f.qtyA) + Number(f.qtyB) + Number(f.qtyC)) * 50 // approximate rate
+      return s + saleAmount - Number(f.payment)
+    }, 0)
 
     return NextResponse.json({
       today: {
@@ -42,7 +54,8 @@ export async function GET() {
       totals: {
         suppliers: totalSuppliers,
         factories: totalFactories,
-        labours: totalLabours
+        receivable: totalReceivable,
+        payable: totalPayable > 0 ? totalPayable : 0
       }
     })
   } catch (error) {

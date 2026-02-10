@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react'
 
 interface DashboardData {
   today: { collection: number; suppliers: number; advances: number; sales: number }
-  totals: { suppliers: number; factories: number; labours: number }
+  totals: { suppliers: number; factories: number; receivable: number; payable: number }
 }
 
 export default function Home() {
@@ -47,10 +47,10 @@ export default function Home() {
             <p className="text-sm text-gray-500">Record sales to factories</p>
           </Link>
           
-          <Link href="/reports/summary" className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition">
-            <div className="text-3xl mb-2">📊</div>
-            <h2 className="text-lg font-semibold">Reports</h2>
-            <p className="text-sm text-gray-500">View summary reports</p>
+          <Link href="/accounts/supplier-ledger" className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition">
+            <div className="text-3xl mb-2">📒</div>
+            <h2 className="text-lg font-semibold">Supplier Ledger</h2>
+            <p className="text-sm text-gray-500">View supplier accounts</p>
           </Link>
           
           <Link href="/masters/purchase-rate" className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition">
@@ -83,10 +83,10 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Master Data Summary */}
+        {/* Financial Summary */}
         <div className="mt-4 bg-white p-6 rounded-lg shadow">
-          <h2 className="text-lg font-semibold mb-4">Master Data</h2>
-          <div className="grid grid-cols-3 gap-4">
+          <h2 className="text-lg font-semibold mb-4">Financial Summary</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Link href="/masters/suppliers" className="text-center p-4 bg-gray-50 rounded hover:bg-gray-100">
               <p className="text-2xl font-bold text-gray-700">{data?.totals.suppliers || 0}</p>
               <p className="text-sm text-gray-500">Suppliers</p>
@@ -95,9 +95,13 @@ export default function Home() {
               <p className="text-2xl font-bold text-gray-700">{data?.totals.factories || 0}</p>
               <p className="text-sm text-gray-500">Factories</p>
             </Link>
-            <Link href="/masters/labours" className="text-center p-4 bg-gray-50 rounded hover:bg-gray-100">
-              <p className="text-2xl font-bold text-gray-700">{data?.totals.labours || 0}</p>
-              <p className="text-sm text-gray-500">Labours</p>
+            <Link href="/accounts/supplier-ledger" className="text-center p-4 bg-red-50 rounded hover:bg-red-100">
+              <p className="text-2xl font-bold text-red-600">₹{data?.totals.receivable?.toLocaleString() || 0}</p>
+              <p className="text-sm text-gray-500">Total Receivable</p>
+            </Link>
+            <Link href="/accounts/factory-ledger" className="text-center p-4 bg-yellow-50 rounded hover:bg-yellow-100">
+              <p className="text-2xl font-bold text-yellow-600">₹{data?.totals.payable?.toLocaleString() || 0}</p>
+              <p className="text-sm text-gray-500">Total Payable</p>
             </Link>
           </div>
         </div>

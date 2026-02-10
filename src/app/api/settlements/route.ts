@@ -7,8 +7,13 @@ export async function GET(request: Request) {
     const month = parseInt(searchParams.get('month') || '1')
     const year = parseInt(searchParams.get('year') || '2026')
     const supplierId = searchParams.get('supplierId')
+    const routeId = searchParams.get('routeId')
 
-    const where = { month, year, ...(supplierId ? { supplierId } : {}) }
+    // Build where clause with route filter
+    const where: Record<string, unknown> = { month, year }
+    if (supplierId) where.supplierId = supplierId
+    if (routeId) where.supplier = { routeId }
+
     const settlements = await prisma.settlement.findMany({
       where,
       include: { supplier: { include: { route: true } } },

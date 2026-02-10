@@ -35,7 +35,7 @@ export default function SettlementPage() {
 
   useEffect(() => { fetchRoutes() }, [])
   useEffect(() => { if (routeId) fetchSuppliers() }, [routeId])
-  useEffect(() => { fetchSettlements() }, [month, year])
+  useEffect(() => { if (routeId) fetchSettlements() }, [month, year, routeId])
 
   const fetchRoutes = async () => {
     const res = await fetch('/api/routes')
@@ -51,7 +51,7 @@ export default function SettlementPage() {
 
   const fetchSettlements = async () => {
     setLoading(true)
-    const res = await fetch(`/api/settlements?month=${month}&year=${year}`)
+    const res = await fetch(`/api/settlements?month=${month}&year=${year}&routeId=${routeId}`)
     setSettlements(await res.json())
     setLoading(false)
   }
@@ -91,8 +91,10 @@ export default function SettlementPage() {
           <div>
             <label className="block text-sm font-medium mb-1">Year</label>
             <select value={year} onChange={(e) => setYear(parseInt(e.target.value))} className="border rounded px-3 py-2">
+              <option value={2024}>2024</option>
               <option value={2025}>2025</option>
               <option value={2026}>2026</option>
+              <option value={2027}>2027</option>
             </select>
           </div>
           <div>

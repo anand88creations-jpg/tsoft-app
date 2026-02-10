@@ -15,7 +15,6 @@ const menuItems = [
       { name: 'Arrears Payment', href: '/purchase/arrears-payment' },
       { name: 'Collection Report', href: '/reports/collection' },
       { name: 'Arrears Summary', href: '/reports/arrears-summary' },
-      { name: 'Summary Report', href: '/reports/summary' },
     ]
   },
   {
@@ -28,11 +27,12 @@ const menuItems = [
     ]
   },
   {
-    title: 'PAYROLL',
+    title: 'ACCOUNTS',
     items: [
-      { name: 'Attendance', href: '/payroll/attendance' },
-      { name: 'Payment', href: '/payroll/payment' },
-      { name: 'Labours', href: '/masters/labours' },
+      { name: 'Supplier Ledger', href: '/accounts/supplier-ledger' },
+      { name: 'Factory Ledger', href: '/accounts/factory-ledger' },
+      { name: 'Month-End Lock', href: '/accounts/month-lock' },
+      { name: 'Excess/Shortage', href: '/accounts/excess-shortage' },
     ]
   },
   {

@@ -22,7 +22,7 @@ export default function ArrearsAdvancePage() {
   const [advances, setAdvances] = useState<Advance[]>([])
   const [loading, setLoading] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '' })
+  const [form, setForm] = useState({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: month, postYear: year })
 
   const d = new Date(date)
   const month = d.getMonth() + 1
@@ -53,14 +53,26 @@ export default function ArrearsAdvancePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // For ARREARS type, use the selected postMonth/postYear
+    const postMonth = form.type === 'ARREARS' ? form.postMonth : month
+    const postYear = form.type === 'ARREARS' ? form.postYear : year
+    
     await fetch('/api/advances', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, ...form })
+      body: JSON.stringify({ 
+        date, 
+        supplierId: form.supplierId,
+        amount: form.amount,
+        type: form.type,
+        remark: form.remark,
+        month: postMonth,
+        year: postYear
+      })
     })
     fetchAdvances()
     setShowForm(false)
-    setForm({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '' })
+    setForm({ supplierId: '', amount: 0, type: 'WEEKLY', remark: '', postMonth: month, postYear: year })
   }
 
   const handleDelete = async (id: string) => {
@@ -121,6 +133,41 @@ export default function ArrearsAdvancePage() {
                     </select>
                   </div>
                 </div>
+                
+                {/* Month selection for ARREARS type */}
+                {form.type === 'ARREARS' && (
+                  <div className="bg-yellow-50 p-3 rounded border border-yellow-200">
+                    <p className="text-sm text-yellow-800 mb-2">⚠️ Arrears advance will be posted to the selected month&apos;s accounts:</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Post to Month</label>
+                        <select 
+                          value={form.postMonth} 
+                          onChange={(e) => setForm({ ...form, postMonth: parseInt(e.target.value) })} 
+                          className="w-full border rounded px-3 py-2"
+                        >
+                          {[...Array(12)].map((_, i) => (
+                            <option key={i} value={i + 1}>
+                              {new Date(2000, i).toLocaleString('default', { month: 'long' })}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Post to Year</label>
+                        <select 
+                          value={form.postYear} 
+                          onChange={(e) => setForm({ ...form, postYear: parseInt(e.target.value) })} 
+                          className="w-full border rounded px-3 py-2"
+                        >
+                          {[2024, 2025, 2026, 2027].map(y => (
+                            <option key={y} value={y}>{y}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium mb-1">Remark</label>
                   <input type="text" value={form.remark} onChange={(e) => setForm({ ...form, remark: e.target.value })} className="w-full border rounded px-3 py-2" />
